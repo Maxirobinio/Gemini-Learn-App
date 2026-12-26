@@ -1,399 +1,575 @@
 <!DOCTYPE html>
-<html lang="de" class="light">
+<html lang="de" data-theme="dark" data-device="desktop" data-sidebar="expanded">
 <head>
-    <meta charset="UTF-8">
-    <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>LernPilot – Deine interaktive Lernplattform</title>
-    <!-- Tailwind CSS für modernes, responsives Styling -->
-    <script src="https://cdn.tailwindcss.com"></script>
-    <!-- Google Font: Inter -->
-    <link rel="preconnect" href="https://fonts.googleapis.com">
-    <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
-    <link href="https://fonts.googleapis.com/css2?family=Inter:wght@400;500;600;700;800&display=swap" rel="stylesheet">
-    <!-- FontAwesome Icons -->
-    <link rel="stylesheet" href="https://cdnjs.cloudflare.com/ajax/libs/font-awesome/6.5.1/css/all.min.css">
-    <!-- Tailwind Konfiguration -->
-    <script>
-        tailwind.config = {
-            darkMode: 'class',
-            theme: {
-                extend: {
-                    fontFamily: {
-                        sans: ['Inter', 'sans-serif'],
-                    }
-                }
-            }
-        };
-    </script>
-    <!-- Benutzerdefinierte CSS-Variablen für Live-Farb- & Formanpassung sowie 3D-Animationen -->
-    <style>
-        :root {
-            --accent: #6366f1;
-            --accent-hover: #4f46e5;
-            --accent-soft: rgba(99, 102, 241, 0.12);
-            --app-radius: 1rem;
-        }
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <meta name="color-scheme" content="dark light" />
+  <meta name="theme-color" content="#0B0D0F" id="meta-theme-color" />
+  <meta
+    name="description"
+    content="Modulare Lern-Webapp für alle deutschen Schulfächer und Jahrgangsstufen – mit KI-Themengenerator, Karteikarten, MC-Quiz, Lückentext, Freitext, Streaks und Spickzetteln."
+  />
 
-        body {
-            font-family: 'Inter', sans-serif;
-            transition: background-color 0.25s ease, color 0.25s ease;
-        }
+  <title>LernOS — Modulare Lernplattform für alle Schulfächer</title>
 
-        .app-rounded {
-            border-radius: var(--app-radius) !important;
+  <!--
+    Inline theme bootstrapper:
+    Runs synchronously before CSS paints to prevent a white flash (FOUC) on Dark Mode
+    and restores the persisted theme preference if present.
+  -->
+  <script>
+    (function () {
+      try {
+        var STORAGE_KEY = 'lernos_theme_v1';
+        var saved = localStorage.getItem(STORAGE_KEY);
+        var theme = saved === 'light' || saved === 'dark' ? saved : 'dark';
+        document.documentElement.setAttribute('data-theme', theme);
+        var meta = document.getElementById('meta-theme-color');
+        if (meta) {
+          meta.setAttribute('content', theme === 'light' ? '#F4F6F5' : '#0B0D0F');
         }
+      } catch (_err) {
+        // Storage may be restricted in private browsing contexts; default to dark.
+        document.documentElement.setAttribute('data-theme', 'dark');
+      }
+    })();
+  </script>
 
-        .btn-accent {
-            background-color: var(--accent);
-            color: #ffffff;
-            transition: all 0.2s ease;
-        }
-        .btn-accent:hover {
-            background-color: var(--accent-hover);
-            transform: translateY(-1px);
-            box-shadow: 0 8px 20px -6px var(--accent);
-        }
-
-        .text-accent { color: var(--accent); }
-        .bg-accent-soft { background-color: var(--accent-soft); }
-        .border-accent { border-color: var(--accent); }
-
-        /* 3D Lernkarten Flip-Effekt */
-        .perspective {
-            perspective: 1200px;
-        }
-        .flip-card-inner {
-            position: relative;
-            width: 100%;
-            height: 100%;
-            transition: transform 0.6s cubic-bezier(0.22, 1, 0.36, 1);
-            transform-style: preserve-3d;
-        }
-        .flip-card.flipped .flip-card-inner {
-            transform: rotateY(180deg);
-        }
-        .flip-card-front, .flip-card-back {
-            position: absolute;
-            width: 100%;
-            height: 100%;
-            -webkit-backface-visibility: hidden;
-            backface-visibility: hidden;
-        }
-        .flip-card-back {
-            transform: rotateY(180deg);
-        }
-
-        /* Flüssige Einblend-Animation für Views & Modals */
-        .fade-slide-in {
-            animation: fadeSlideIn 0.35s cubic-bezier(0.16, 1, 0.3, 1) forwards;
-        }
-        @keyframes fadeSlideIn {
-            from { opacity: 0; transform: translateY(10px); }
-            to { opacity: 1; transform: translateY(0); }
-        }
-
-        /* Maskottchen Lumo Schwebe-Animation */
-        .lumo-float {
-            animation: lumoFloat 3.5s ease-in-out infinite;
-        }
-        @keyframes lumoFloat {
-            0%, 100% { transform: translateY(0px); }
-            50% { transform: translateY(-6px); }
-        }
-
-        /* Custom Scrollbar */
-        ::-webkit-scrollbar { width: 6px; height: 6px; }
-        ::-webkit-scrollbar-track { background: transparent; }
-        ::-webkit-scrollbar-thumb { background: rgba(148, 163, 184, 0.45); border-radius: 999px; }
-        ::-webkit-scrollbar-thumb:hover { background: rgba(148, 163, 184, 0.7); }
-
-        /* Konfetti-Partikel */
-        .confetti-piece {
-            position: fixed;
-            width: 10px;
-            height: 10px;
-            z-index: 9999;
-            pointer-events: none;
-            animation: confettiFall 1.8s ease-out forwards;
-        }
-        @keyframes confettiFall {
-            0% { transform: translateY(0) rotate(0deg); opacity: 1; }
-            100% { transform: translateY(75vh) rotate(720deg); opacity: 0; }
-        }
-    </style>
+  <!-- Core design tokens & layout stylesheets (order matters: tokens -> layout/components) -->
+  <link rel="stylesheet" href="styles/style.css" />
+  <link rel="stylesheet" href="styles/main.css" />
 </head>
-<body class="bg-slate-50 text-slate-900 dark:bg-slate-950 dark:text-slate-100 min-h-screen flex flex-col md:flex-row">
+<body>
+  <!-- Accessible keyboard skip link -->
+  <a class="skip-link" href="#main-content">Direkt zum Inhalt springen</a>
 
-    <!-- ==================== TOAST / BENACHRICHTIGUNGEN ==================== -->
-    <div id="toast-container" class="fixed top-4 right-4 z-50 flex flex-col gap-2 max-w-sm w-full pointer-events-none px-4 sm:px-0"></div>
+  <div class="app-shell" id="app-shell">
+    <!-- Backdrop for mobile/compact drawer sidebar -->
+    <div
+      class="sidebar-backdrop"
+      id="sidebar-backdrop"
+      aria-hidden="true"
+      data-action="close-sidebar"
+    ></div>
 
-    <!-- ==================== SIDEBAR NAVIGATION (DESKTOP) ==================== -->
-    <aside id="sidebar" class="hidden md:flex md:flex-col md:w-64 lg:w-72 bg-white dark:bg-slate-900 border-r border-slate-200 dark:border-slate-800 p-4 sticky top-0 h-screen shrink-0 z-30">
-        <!-- Logo -->
-        <div class="flex items-center gap-3 px-2 mb-6">
-            <div class="w-10 h-10 app-rounded flex items-center justify-center btn-accent shadow-md">
-                <i class="fa-solid fa-graduation-cap text-lg"></i>
-            </div>
-            <div>
-                <h1 class="font-extrabold text-xl tracking-tight leading-none">LernPilot</h1>
-                <span class="text-xs text-slate-500 dark:text-slate-400 font-medium">Lernen mit System &amp; KI</span>
-            </div>
+    <!-- =================================================================
+         LEFT COLLAPSIBLE SIDEBAR (30% Secondary Surface)
+         Houses brand, navigation, learning modes, AI generator trigger,
+         theme toggle, and backend-ready account/sync slot.
+         ================================================================= -->
+    <aside
+      class="sidebar"
+      id="sidebar"
+      aria-label="Hauptnavigation"
+      data-state="expanded"
+    >
+      <!-- Sidebar Header -->
+      <div class="sidebar__header">
+        <a href="#dashboard" class="brand" data-nav="dashboard" aria-label="LernOS Startseite">
+          <span class="brand__mark" aria-hidden="true">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M12 2L2 7l10 5 10-5-10-5z" />
+              <path d="M2 17l10 5 10-5" />
+              <path d="M2 12l10 5 10-5" />
+            </svg>
+          </span>
+          <span class="brand__text">
+            <span class="brand__name">LernOS</span>
+            <span class="brand__tag">DE · Kl. 1–13</span>
+          </span>
+        </a>
+
+        <button
+          type="button"
+          class="icon-btn sidebar__collapse-btn"
+          id="sidebar-collapse-btn"
+          data-action="toggle-sidebar"
+          aria-label="Seitenleiste einklappen"
+          aria-expanded="true"
+          title="Seitenleiste einklappen"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="18" height="18" rx="2" />
+            <line x1="9" y1="3" x2="9" y2="21" />
+          </svg>
+        </button>
+      </div>
+
+      <!-- Primary AI Generator CTA -->
+      <div class="sidebar__cta">
+        <button
+          type="button"
+          class="btn btn--ai btn--full"
+          id="open-ai-modal-btn"
+          data-action="open-ai-generator"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+          </svg>
+          <span class="nav-label">KI-Thema generieren</span>
+        </button>
+      </div>
+
+      <!-- Scrollable Navigation Content -->
+      <nav class="sidebar__nav" aria-label="Bereiche und Lernmodi">
+        <!-- Group: Overview -->
+        <div class="nav-group">
+          <div class="nav-group__label">Übersicht</div>
+          <ul class="nav-list" role="list">
+            <li>
+              <a href="#dashboard" class="nav-item is-active" data-nav="dashboard" aria-current="page">
+                <svg class="nav-item__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="3" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="3" width="7" height="7" rx="1" />
+                  <rect x="14" y="14" width="7" height="7" rx="1" />
+                  <rect x="3" y="14" width="7" height="7" rx="1" />
+                </svg>
+                <span class="nav-label">Dashboard</span>
+              </a>
+            </li>
+            <li>
+              <a href="#subjects" class="nav-item" data-nav="subjects">
+                <svg class="nav-item__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 19.5A2.5 2.5 0 0 1 6.5 17H20" />
+                  <path d="M6.5 2H20v20H6.5A2.5 2.5 0 0 1 4 19.5v-15A2.5 2.5 0 0 1 6.5 2z" />
+                </svg>
+                <span class="nav-label">Fächer &amp; Themen</span>
+                <span class="nav-badge" id="nav-count-topics">0</span>
+              </a>
+            </li>
+          </ul>
         </div>
 
-        <!-- Mini-Profil in Sidebar -->
-        <div onclick="openModal('onboarding-modal')" class="cursor-pointer mb-5 p-3 app-rounded bg-slate-100/80 dark:bg-slate-800/70 hover:bg-slate-200/70 dark:hover:bg-slate-800 transition flex items-center gap-3">
-            <img id="sidebar-avatar" src="https://placehold.co/80x80/6366f1/ffffff?text=LP" onerror="this.src='https://placehold.co/80x80/6366f1/ffffff?text=LP'" alt="Avatar" class="w-10 h-10 rounded-full object-cover border-2 border-white dark:border-slate-700 shadow-sm">
-            <div class="min-w-0 flex-1">
-                <p id="sidebar-username" class="font-semibold text-sm truncate">Lernender</p>
-                <p id="sidebar-school" class="text-xs text-slate-500 dark:text-slate-400 truncate">Gymnasium · Kl. 10</p>
-            </div>
-            <i class="fa-solid fa-pen text-xs text-slate-400"></i>
+        <!-- Group: Learning Modes -->
+        <div class="nav-group">
+          <div class="nav-group__label">Lernmodi</div>
+          <ul class="nav-list" role="list">
+            <li>
+              <a href="#flashcards" class="nav-item" data-nav="flashcards">
+                <svg class="nav-item__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <rect x="2" y="6" width="16" height="12" rx="2" />
+                  <path d="M6 2h14a2 2 0 0 1 2 2v10" />
+                </svg>
+                <span class="nav-label">Karteikarten</span>
+                <span class="nav-badge" id="nav-count-flashcards">0</span>
+              </a>
+            </li>
+            <li>
+              <a href="#quiz" class="nav-item" data-nav="quiz">
+                <svg class="nav-item__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="9" />
+                  <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+                  <line x1="12" y1="17" x2="12.01" y2="17" />
+                </svg>
+                <span class="nav-label">MC-Quiz</span>
+                <span class="nav-badge" id="nav-count-quiz">0</span>
+              </a>
+            </li>
+            <li>
+              <a href="#cloze" class="nav-item" data-nav="cloze">
+                <svg class="nav-item__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M4 7h6" />
+                  <path d="M14 7h6" />
+                  <path d="M4 12h16" />
+                  <path d="M4 17h4" />
+                  <path d="M12 17h8" />
+                </svg>
+                <span class="nav-label">Lückentext</span>
+                <span class="nav-badge" id="nav-count-cloze">0</span>
+              </a>
+            </li>
+            <li>
+              <a href="#freetext" class="nav-item" data-nav="freetext">
+                <svg class="nav-item__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M12 20h9" />
+                  <path d="M16.5 3.5a2.1 2.1 0 0 1 3 3L7 19l-4 1 1-4Z" />
+                </svg>
+                <span class="nav-label">Freitext-Antworten</span>
+                <span class="nav-badge" id="nav-count-freetext">0</span>
+              </a>
+            </li>
+            <li>
+              <a href="#cheatsheets" class="nav-item" data-nav="cheatsheets">
+                <svg class="nav-item__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M14 2H6a2 2 0 0 0-2 2v16a2 2 0 0 0 2 2h12a2 2 0 0 0 2-2V8z" />
+                  <polyline points="14 2 14 8 20 8" />
+                  <line x1="8" y1="13" x2="16" y2="13" />
+                  <line x1="8" y1="17" x2="14" y2="17" />
+                </svg>
+                <span class="nav-label">Spickzettel</span>
+                <span class="nav-badge" id="nav-count-cheatsheets">0</span>
+              </a>
+            </li>
+          </ul>
         </div>
 
-        <!-- Navigationslinks -->
-        <nav class="flex-1 space-y-1 overflow-y-auto pr-1" id="desktop-nav">
-            <button data-tab="dashboard" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 app-rounded text-sm font-semibold transition">
-                <i class="fa-solid fa-house w-5 text-center"></i> Dashboard
-            </button>
-            <button data-tab="flashcards" data-module="flashcards" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 app-rounded text-sm font-semibold transition">
-                <i class="fa-solid fa-layer-group w-5 text-center"></i> Lernkarten
-            </button>
-            <button data-tab="explanations" data-module="explanations" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 app-rounded text-sm font-semibold transition">
-                <i class="fa-solid fa-book-open-reader w-5 text-center"></i> Erklärungen &amp; Quellen
-            </button>
-            <button data-tab="ai-tutor" data-module="aiTutor" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 app-rounded text-sm font-semibold transition">
-                <i class="fa-solid fa-wand-magic-sparkles w-5 text-center"></i> Lumo KI-Tutor
-            </button>
-            <button data-tab="schedule" data-module="schedule" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 app-rounded text-sm font-semibold transition">
-                <i class="fa-solid fa-calendar-days w-5 text-center"></i> Stundenplan (Untis)
-            </button>
-            <button data-tab="leagues" data-module="leagues" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 app-rounded text-sm font-semibold transition">
-                <i class="fa-solid fa-trophy w-5 text-center"></i> XP-Ligen &amp; Aufgaben
-            </button>
-            <div class="pt-3 mt-3 border-t border-slate-200 dark:border-slate-800">
-                <button data-tab="settings" class="nav-btn w-full flex items-center gap-3 px-3.5 py-2.5 app-rounded text-sm font-semibold transition">
-                    <i class="fa-solid fa-sliders w-5 text-center"></i> Einstellungen &amp; Optionen
-                </button>
-            </div>
-        </nav>
-
-        <!-- Streak & XP Footer in Sidebar -->
-        <div class="mt-4 pt-3 border-t border-slate-200 dark:border-slate-800 flex items-center justify-between px-2 text-sm font-bold">
-            <span class="flex items-center gap-1.5 text-amber-500" title="Aktueller Streak">
-                <i class="fa-solid fa-fire"></i> <span id="sidebar-streak">0</span> Tage
-            </span>
-            <span class="flex items-center gap-1.5 text-accent" title="Gesamte XP">
-                <i class="fa-solid fa-bolt"></i> <span id="sidebar-xp">0</span> XP
-            </span>
+        <!-- Group: Progress & Tracking -->
+        <div class="nav-group">
+          <div class="nav-group__label">Fortschritt</div>
+          <ul class="nav-list" role="list">
+            <li>
+              <a href="#streaks" class="nav-item" data-nav="streaks">
+                <svg class="nav-item__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+                </svg>
+                <span class="nav-label">Streaks &amp; Aktivität</span>
+                <span class="nav-badge nav-badge--accent" id="nav-count-streak">0</span>
+              </a>
+            </li>
+            <li>
+              <a href="#settings" class="nav-item" data-nav="settings">
+                <svg class="nav-item__icon" viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+                  <circle cx="12" cy="12" r="3" />
+                  <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09a1.65 1.65 0 0 0-1-1.51 1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06a1.65 1.65 0 0 0 .33-1.82 1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09a1.65 1.65 0 0 0 1.51-1 1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06a1.65 1.65 0 0 0 1.82.33h.09a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51h.09a1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06a1.65 1.65 0 0 0-.33 1.82v.09a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+                </svg>
+                <span class="nav-label">Daten &amp; Einstellungen</span>
+              </a>
+            </li>
+          </ul>
         </div>
+      </nav>
+
+      <!-- Sidebar Footer: Theme toggle + future backend Auth/Sync slot -->
+      <div class="sidebar__footer">
+        <button
+          type="button"
+          class="theme-toggle"
+          id="theme-toggle-btn"
+          data-action="toggle-theme"
+          aria-label="Designmodus wechseln"
+          title="Dark / Light Mode wechseln"
+        >
+          <span class="theme-toggle__icons" aria-hidden="true">
+            <svg class="icon-sun" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <circle cx="12" cy="12" r="4" />
+              <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M6.34 17.66l-1.41 1.41M19.07 4.93l-1.41 1.41" />
+            </svg>
+            <svg class="icon-moon" viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round">
+              <path d="M21 12.79A9 9 0 1 1 11.21 3 7 7 0 0 0 21 12.79z" />
+            </svg>
+          </span>
+          <span class="nav-label" id="theme-toggle-label">Light Mode</span>
+        </button>
+
+        <!-- Auth & Sync Readiness Slot (bound by js/services/authService.js) -->
+        <div class="account-slot" id="account-slot" data-auth-state="guest">
+          <div class="account-slot__avatar" aria-hidden="true">
+            <span>GA</span>
+          </div>
+          <div class="account-slot__meta nav-label">
+            <div class="account-slot__name" id="account-name">Lokaler Gast</div>
+            <div class="account-slot__status">
+              <span class="status-dot" aria-hidden="true"></span>
+              <span id="account-sync-status">Nur lokal gespeichert</span>
+            </div>
+          </div>
+          <button
+            type="button"
+            class="icon-btn nav-label"
+            id="auth-action-btn"
+            data-action="open-auth-modal"
+            aria-label="Konto &amp; Synchronisation"
+            title="Konto &amp; Sync (Backend-Schnittstelle)"
+          >
+            <svg viewBox="0 0 24 24" width="16" height="16" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M15 3h4a2 2 0 0 1 2 2v14a2 2 0 0 1-2 2h-4" />
+              <polyline points="10 17 15 12 10 7" />
+              <line x1="15" y1="12" x2="3" y2="12" />
+            </svg>
+          </button>
+        </div>
+      </div>
     </aside>
 
-    <!-- ==================== HAUPTBEREICH ==================== -->
-    <div class="flex-1 flex flex-col min-w-0 pb-20 md:pb-8">
-        <!-- Mobile Header -->
-        <header class="md:hidden sticky top-0 z-30 bg-white/90 dark:bg-slate-900/90 backdrop-blur border-b border-slate-200 dark:border-slate-800 px-4 py-3 flex items-center justify-between">
-            <div class="flex items-center gap-2.5">
-                <div class="w-8 h-8 app-rounded flex items-center justify-center btn-accent">
-                    <i class="fa-solid fa-graduation-cap text-sm"></i>
-                </div>
-                <span class="font-extrabold text-lg">LernPilot</span>
+    <!-- =================================================================
+         MAIN WORKSPACE (60% Dominant Surface)
+         ================================================================= -->
+    <div class="workspace">
+      <!-- Sticky Topbar -->
+      <header class="topbar">
+        <div class="topbar__left">
+          <button
+            type="button"
+            class="icon-btn topbar__menu-btn"
+            id="mobile-menu-btn"
+            data-action="toggle-sidebar"
+            aria-label="Menü öffnen"
+            aria-controls="sidebar"
+            aria-expanded="false"
+          >
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <line x1="3" y1="6" x2="21" y2="6" />
+              <line x1="3" y1="12" x2="21" y2="12" />
+              <line x1="3" y1="18" x2="21" y2="18" />
+            </svg>
+          </button>
+
+          <div class="topbar__titles">
+            <h1 class="topbar__title" id="view-title">Dashboard</h1>
+            <p class="topbar__subtitle" id="view-subtitle">
+              Bereit für deine erste Lernsession – kein Beispieldatenbestand geladen.
+            </p>
+          </div>
+        </div>
+
+        <div class="topbar__right">
+          <!-- Device badge populated dynamically by js/device.js -->
+          <span class="pill pill--neutral hide-on-phone" id="device-indicator" title="Aktiver Layout-Modus">
+            Desktop
+          </span>
+
+          <!-- Active Streak Mini-KPI (zero-initialized) -->
+          <div class="pill pill--accent" title="Aktueller Lern-Streak in Tagen">
+            <svg viewBox="0 0 24 24" width="14" height="14" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+            </svg>
+            <span id="topbar-streak-value">0</span>
+            <span>Tage</span>
+          </div>
+
+          <button
+            type="button"
+            class="btn btn--primary hide-on-phone"
+            data-action="open-ai-generator"
+          >
+            <span>+ Neues Thema</span>
+          </button>
+        </div>
+      </header>
+
+      <!-- Dynamic View Mount Point (rendered by js/modules/router.js & modes.js) -->
+      <main class="main-content" id="main-content" tabindex="-1">
+        <!-- Zero-state server/static shell so the page never flashes blank before JS hydrates -->
+        <section class="view is-active" data-view="dashboard" aria-label="Dashboard">
+          <div class="kpi-grid">
+            <article class="card kpi-card">
+              <div class="kpi-card__label">Aktueller Streak</div>
+              <div class="kpi-card__value" id="kpi-streak">0 <span class="kpi-card__unit">Tage</span></div>
+              <div class="kpi-card__meta">Starte heute deine erste Einheit</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-card__label">Themen &amp; Fächer</div>
+              <div class="kpi-card__value" id="kpi-topics">0</div>
+              <div class="kpi-card__meta">0 Fächer aktiv</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-card__label">Lerninhalte</div>
+              <div class="kpi-card__value" id="kpi-items">0</div>
+              <div class="kpi-card__meta">Karten, Quiz, Lücken, Freitext</div>
+            </article>
+            <article class="card kpi-card">
+              <div class="kpi-card__label">Genauigkeit</div>
+              <div class="kpi-card__value" id="kpi-accuracy">0<span class="kpi-card__unit">%</span></div>
+              <div class="kpi-card__meta">Noch keine Auswertungen</div>
+            </article>
+          </div>
+
+          <div class="empty-state card" id="initial-empty-state">
+            <div class="empty-state__icon empty-state__icon--ai" aria-hidden="true">
+              <svg viewBox="0 0 24 24" width="28" height="28" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round">
+                <path d="M12 3l1.9 5.8L20 11l-6.1 2.2L12 19l-1.9-5.8L4 11l6.1-2.2L12 3z" />
+              </svg>
             </div>
-            <div class="flex items-center gap-3 text-sm font-bold">
-                <span class="text-amber-500 flex items-center gap-1"><i class="fa-solid fa-fire"></i> <span id="mobile-streak">0</span></span>
-                <span class="text-accent flex items-center gap-1"><i class="fa-solid fa-bolt"></i> <span id="mobile-xp">0</span></span>
-                <button onclick="switchTab('settings')" class="p-2 app-rounded bg-slate-100 dark:bg-slate-800">
-                    <i class="fa-solid fa-sliders"></i>
-                </button>
+            <h2 class="empty-state__title">Dein Lernraum ist leer und bereit</h2>
+            <p class="empty-state__text">
+              Es sind bewusst keine Demo-Daten geladen. Erstelle ein Thema für jedes deutsche Schulfach und jede Jahrgangsstufe (Klasse 1 bis Abitur) oder lege eigene Inhalte an.
+            </p>
+            <div class="empty-state__actions">
+              <button type="button" class="btn btn--ai" data-action="open-ai-generator">
+                KI-Thema generieren
+              </button>
+              <a href="#subjects" class="btn btn--secondary" data-nav="subjects">
+                Fächer öffnen
+              </a>
             </div>
-        </header>
+          </div>
+        </section>
+      </main>
 
-        <!-- Content Container -->
-        <main class="flex-1 max-w-6xl w-full mx-auto p-4 sm:p-6 lg:p-8 space-y-6">
+      <!-- Phone-only thumb-reachable bottom bar for fast core navigation -->
+      <nav class="mobile-bottom-nav" aria-label="Schnellnavigation">
+        <a href="#dashboard" class="mobile-bottom-nav__item is-active" data-nav="dashboard">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="3" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="3" width="7" height="7" rx="1" />
+            <rect x="14" y="14" width="7" height="7" rx="1" />
+            <rect x="3" y="14" width="7" height="7" rx="1" />
+          </svg>
+          <span>Start</span>
+        </a>
+        <a href="#flashcards" class="mobile-bottom-nav__item" data-nav="flashcards">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <rect x="2" y="6" width="16" height="12" rx="2" />
+            <path d="M6 2h14a2 2 0 0 1 2 2v10" />
+          </svg>
+          <span>Karten</span>
+        </a>
+        <button
+          type="button"
+          class="mobile-bottom-nav__item mobile-bottom-nav__item--cta"
+          data-action="open-ai-generator"
+          aria-label="KI-Thema generieren"
+        >
+          <span class="mobile-fab">
+            <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+              <path d="M12 5v14M5 12h14" />
+            </svg>
+          </span>
+        </button>
+        <a href="#quiz" class="mobile-bottom-nav__item" data-nav="quiz">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <circle cx="12" cy="12" r="9" />
+            <path d="M9.1 9a3 3 0 0 1 5.8 1c0 2-3 3-3 3" />
+            <line x1="12" y1="17" x2="12.01" y2="17" />
+          </svg>
+          <span>Quiz</span>
+        </a>
+        <a href="#streaks" class="mobile-bottom-nav__item" data-nav="streaks">
+          <svg viewBox="0 0 24 24" width="20" height="20" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <path d="M8.5 14.5A2.5 2.5 0 0 0 11 12c0-1.38-.5-2-1-3-1.072-2.143-.224-4.054 2-6 .5 2.5 2 4.9 4 6.5 2 1.6 3 3.5 3 5.5a7 7 0 1 1-14 0c0-1.153.433-2.294 1-3a2.5 2.5 0 0 0 2.5 2.5z" />
+          </svg>
+          <span>Streak</span>
+        </a>
+      </nav>
+    </div>
+  </div>
 
-            <!-- ========== 1. DASHBOARD ========== -->
-            <section id="tab-dashboard" class="tab-content fade-slide-in space-y-6">
-                <!-- Hero Card mit Maskottchen Lumo -->
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 app-rounded p-5 sm:p-6 shadow-sm flex flex-col sm:flex-row items-center gap-6">
-                    <!-- SVG Maskottchen Lumo -->
-                    <div class="shrink-0 lumo-float cursor-pointer" onclick="lumoSayNextTip()" title="Klicke auf Lumo für einen Lerntipp!">
-                        <svg id="lumo-svg" width="110" height="110" viewBox="0 0 120 120" fill="none" xmlns="http://www.w3.org/2000/svg">
-                            <!-- Antenne -->
-                            <line x1="60" y1="12" x2="60" y2="26" stroke="var(--accent)" stroke-width="4" stroke-linecap="round"/>
-                            <circle cx="60" cy="10" r="5" fill="#f59e0b"/>
-                            <!-- Flügel / Ohren -->
-                            <ellipse cx="22" cy="68" rx="10" ry="18" transform="rotate(-15 22 68)" fill="var(--accent)"/>
-                            <ellipse cx="98" cy="68" rx="10" ry="18" transform="rotate(15 98 68)" fill="var(--accent)"/>
-                            <!-- Körper -->
-                            <rect x="24" y="26" width="72" height="74" rx="30" fill="var(--accent)"/>
-                            <rect x="33" y="38" width="54" height="44" rx="20" fill="#f8fafc"/>
-                            <!-- Augen -->
-                            <circle cx="48" cy="56" r="8" fill="#0f172a"/>
-                            <circle cx="72" cy="56" r="8" fill="#0f172a"/>
-                            <circle cx="50" cy="54" r="2.8" fill="#ffffff"/>
-                            <circle cx="74" cy="54" r="2.8" fill="#ffffff"/>
-                            <!-- Schnabel / Mund -->
-                            <path id="lumo-mouth" d="M53 68 Q60 76 67 68" stroke="#f59e0b" stroke-width="4" stroke-linecap="round" fill="none"/>
-                            <!-- Wangen -->
-                            <circle cx="40" cy="66" r="4" fill="#fb7185" fill-opacity="0.45"/>
-                            <circle cx="80" cy="66" r="4" fill="#fb7185" fill-opacity="0.45"/>
-                            <!-- Füße -->
-                            <rect x="42" y="98" width="12" height="8" rx="4" fill="#f59e0b"/>
-                            <rect x="66" y="98" width="12" height="8" rx="4" fill="#f59e0b"/>
-                        </svg>
-                    </div>
-                    <div class="flex-1 text-center sm:text-left space-y-2">
-                        <div class="inline-flex items-center gap-2 px-3 py-1 rounded-full bg-accent-soft text-accent text-xs font-bold">
-                            <i class="fa-solid fa-sparkles"></i> Lumo · Dein Lern-Maskottchen
-                        </div>
-                        <h2 id="dash-greeting" class="text-2xl sm:text-3xl font-extrabold tracking-tight">Hallo! Bereit für deine nächste Lerneinheit?</h2>
-                        <p id="lumo-message" class="text-slate-600 dark:text-slate-400 text-sm sm:text-base">Tipp von Lumo: Kurze 15-Minuten-Sprints mit Lernkarten bleiben am besten im Kopf. Starte heute deinen ersten Streak!</p>
-                        <div class="flex flex-wrap justify-center sm:justify-start gap-2.5 pt-2">
-                            <button onclick="switchTab('flashcards')" class="btn-accent px-4 py-2.5 app-rounded text-sm font-semibold flex items-center gap-2">
-                                <i class="fa-solid fa-play"></i> Jetzt lernen
-                            </button>
-                            <button onclick="openModal('onboarding-modal')" class="px-4 py-2.5 app-rounded text-sm font-semibold bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition">
-                                <i class="fa-solid fa-user-pen mr-1"></i> Profil &amp; Klasse
-                            </button>
-                        </div>
-                    </div>
-                </div>
+  <!-- =================================================================
+       AI TOPIC & CURRICULUM GENERATOR MODAL (No API Key Inputs!)
+       ================================================================= -->
+  <div class="modal-backdrop" id="ai-modal-backdrop" hidden>
+    <div
+      class="modal"
+      id="ai-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="ai-modal-title"
+    >
+      <div class="modal__header">
+        <div>
+          <span class="badge badge--ai">KI-Generator · Adapter bereit</span>
+          <h2 class="modal__title" id="ai-modal-title">Thema &amp; Lernmodule generieren</h2>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          data-action="close-modal"
+          aria-label="Dialog schließen"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
 
-                <!-- Tägliches Ziel & Streak-Belohnungen -->
-                <div class="grid grid-cols-1 lg:grid-cols-2 gap-6">
-                    <!-- Tägliches Ziel -->
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 app-rounded p-5 shadow-sm space-y-4">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h3 class="font-bold text-lg">Tägliches XP-Ziel</h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400">Verdiene XP durch Karten, Aufgaben oder Quizze.</p>
-                            </div>
-                            <span class="px-3 py-1 app-rounded bg-accent-soft text-accent text-sm font-bold"><span id="daily-xp-val">0</span> / <span id="daily-xp-goal">50</span> XP</span>
-                        </div>
-                        <div class="w-full h-4 bg-slate-200 dark:bg-slate-800 rounded-full overflow-hidden">
-                            <div id="daily-xp-bar" class="h-full rounded-full transition-all duration-500" style="width: 0%; background-color: var(--accent);"></div>
-                        </div>
-                        <div class="flex items-center justify-between pt-1">
-                            <span id="daily-goal-status" class="text-xs font-medium text-slate-500 dark:text-slate-400">Noch 50 XP bis zur Tagesbelohnung!</span>
-                            <button id="claim-daily-btn" onclick="claimDailyReward()" class="px-3.5 py-2 app-rounded text-xs font-bold bg-amber-500 hover:bg-amber-600 text-white transition disabled:opacity-40 disabled:cursor-not-allowed">
-                                <i class="fa-solid fa-gift mr-1"></i> Belohnung (+25 XP)
-                            </button>
-                        </div>
-                    </div>
+      <form class="modal__body" id="ai-generator-form" novalidate>
+        <div class="form-grid">
+          <div class="form-field">
+            <label for="ai-subject">Schulfach</label>
+            <select id="ai-subject" name="subject" required></select>
+          </div>
+          <div class="form-field">
+            <label for="ai-grade">Jahrgangsstufe / Niveau</label>
+            <select id="ai-grade" name="grade" required></select>
+          </div>
+        </div>
 
-                    <!-- Streak System & Meilensteine -->
-                    <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 app-rounded p-5 shadow-sm space-y-4">
-                        <div class="flex items-center justify-between">
-                            <div>
-                                <h3 class="font-bold text-lg flex items-center gap-2">
-                                    <i class="fa-solid fa-fire text-amber-500"></i> Streak-Belohnungen
-                                </h3>
-                                <p class="text-xs text-slate-500 dark:text-slate-400">Halte deinen Streak für exklusive Abzeichen.</p>
-                            </div>
-                            <button onclick="simulateStreakDay()" class="text-xs px-3 py-1.5 app-rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 font-semibold transition">
-                                +1 Tag testen
-                            </button>
-                        </div>
-                        <div class="grid grid-cols-4 gap-2 text-center" id="streak-milestones">
-                            <!-- Dynamisch per JS befüllt -->
-                        </div>
-                    </div>
-                </div>
+        <div class="form-field">
+          <label for="ai-topic-input">Thema oder Lehrplan-Stichpunkt</label>
+          <input
+            type="text"
+            id="ai-topic-input"
+            name="topic"
+            placeholder="z. B. Quadratische Funktionen, Caesar: De Bello Gallico, Zellatmung"
+            autocomplete="off"
+            required
+          />
+        </div>
 
-                <!-- Score pro Fach mit Zielen -->
-                <div class="bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 app-rounded p-5 shadow-sm space-y-4">
-                    <div class="flex items-center justify-between flex-wrap gap-2">
-                        <div>
-                            <h3 class="font-bold text-lg">Score pro Fach &amp; persönliche Ziele</h3>
-                            <p class="text-xs text-slate-500 dark:text-slate-400">Passe dein Ziel-Level per Schieberegler an.</p>
-                        </div>
-                    </div>
-                    <div id="subjects-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <!-- Dynamisch per JS befüllt -->
-                    </div>
-                </div>
-            </section>
+        <div class="form-field">
+          <span class="form-label">Ziel-Lernmodi</span>
+          <div class="chip-group" id="ai-modes-group">
+            <label class="chip-check">
+              <input type="checkbox" name="modes" value="flashcards" checked />
+              <span>Karteikarten</span>
+            </label>
+            <label class="chip-check">
+              <input type="checkbox" name="modes" value="quiz" checked />
+              <span>MC-Quiz</span>
+            </label>
+            <label class="chip-check">
+              <input type="checkbox" name="modes" value="cloze" checked />
+              <span>Lückentext</span>
+            </label>
+            <label class="chip-check">
+              <input type="checkbox" name="modes" value="freetext" />
+              <span>Freitext</span>
+            </label>
+            <label class="chip-check">
+              <input type="checkbox" name="modes" value="cheatsheets" checked />
+              <span>Spickzettel</span>
+            </label>
+          </div>
+        </div>
 
-            <!-- ========== 2. LERNKARTEN-BIBLIOTHEK (QUIZLET-STIL) ========== -->
-            <section id="tab-flashcards" class="tab-content hidden fade-slide-in space-y-6">
-                <div class="flex flex-col sm:flex-row sm:items-center justify-between gap-4">
-                    <div>
-                        <h2 class="text-2xl font-extrabold">Lernkarten-Bibliothek</h2>
-                        <p class="text-sm text-slate-500 dark:text-slate-400">Mit Sprachauswahl, 3D-Flip und Audio-Vorlesefunktion.</p>
-                    </div>
-                    <button onclick="openModal('new-card-modal')" class="btn-accent px-4 py-2.5 app-rounded text-sm font-semibold flex items-center justify-center gap-2">
-                        <i class="fa-solid fa-plus"></i> Neue Lernkarte / Set
-                    </button>
-                </div>
+        <p class="form-hint" id="ai-adapter-hint">
+          Hinweis: KI-Aufrufe laufen über <code>js/services/aiService.js</code>. Solange kein Backend-Provider angebunden ist, wird ein leeres, bearbeitbares Themen-Gerüst ohne Dummy-Daten angelegt.
+        </p>
 
-                <!-- Suche & Set-Filter -->
-                <div class="flex flex-col sm:flex-row gap-3">
-                    <div class="relative flex-1">
-                        <i class="fa-solid fa-search absolute left-3.5 top-1/2 -translate-y-1/2 text-slate-400"></i>
-                        <input id="card-search" type="text" oninput="renderFlashcardSets()" placeholder="Sets oder Begriffe durchsuchen..." class="w-full pl-10 pr-4 py-2.5 app-rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm focus:outline-none focus:ring-2 focus:ring-indigo-500">
-                    </div>
-                    <select id="active-set-select" onchange="selectFlashcardSet(this.value)" class="px-4 py-2.5 app-rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 text-sm font-semibold">
-                        <!-- Dynamisch befüllt -->
-                    </select>
-                </div>
+        <div class="modal__footer">
+          <button type="button" class="btn btn--secondary" data-action="close-modal">Abbrechen</button>
+          <button type="submit" class="btn btn--ai" id="ai-submit-btn">
+            <span>Thema anlegen</span>
+          </button>
+        </div>
+      </form>
+    </div>
+  </div>
 
-                <!-- Aktive 3D-Lernkarte -->
-                <div class="max-w-2xl mx-auto w-full space-y-4">
-                    <div class="flex items-center justify-between text-xs font-semibold text-slate-500 dark:text-slate-400 px-1">
-                        <span id="card-set-title">Set wird geladen...</span>
-                        <span id="card-counter">1 / 1</span>
-                    </div>
+  <!-- =================================================================
+       AUTH / ACCOUNT SYNC MODAL (Backend-ready stub, no secrets)
+       ================================================================= -->
+  <div class="modal-backdrop" id="auth-modal-backdrop" hidden>
+    <div
+      class="modal modal--sm"
+      id="auth-modal"
+      role="dialog"
+      aria-modal="true"
+      aria-labelledby="auth-modal-title"
+    >
+      <div class="modal__header">
+        <div>
+          <span class="badge badge--neutral">Backend-Schnittstelle</span>
+          <h2 class="modal__title" id="auth-modal-title">Konto &amp; Synchronisation</h2>
+        </div>
+        <button
+          type="button"
+          class="icon-btn"
+          data-action="close-modal"
+          aria-label="Dialog schließen"
+        >
+          <svg viewBox="0 0 24 24" width="18" height="18" fill="none" stroke="currentColor" stroke-width="2" stroke-linecap="round" stroke-linejoin="round" aria-hidden="true">
+            <line x1="18" y1="6" x2="6" y2="18" />
+            <line x1="6" y1="6" x2="18" y2="18" />
+          </svg>
+        </button>
+      </div>
+      <div class="modal__body">
+        <p class="modal__text">
+          Aktuell nutzt die App ausschließlich lokalen Speicher (<code>localStorage</code>). Die Authentifizierungs- und Sync-Hooks befinden sich sauber gekapselt in <code>js/services/authService.js</code>.
+        </p>
+        <div class="modal__footer">
+          <button type="button" class="btn btn--primary" data-action="close-modal">Verstanden</button>
+        </div>
+      </div>
+    </div>
+  </div>
 
-                    <div id="flip-card" class="flip-card perspective h-72 sm:h-80 w-full cursor-pointer" onclick="flipCurrentCard()">
-                        <div class="flip-card-inner">
-                            <!-- Vorderseite -->
-                            <div class="flip-card-front bg-white dark:bg-slate-900 border-2 border-slate-200 dark:border-slate-800 app-rounded shadow-lg p-6 flex flex-col justify-between">
-                                <div class="flex items-center justify-between">
-                                    <span id="card-front-lang" class="px-2.5 py-1 app-rounded bg-accent-soft text-accent text-xs font-bold uppercase tracking-wider">Latein</span>
-                                    <button type="button" onclick="event.stopPropagation(); speakText('front')" class="p-2.5 app-rounded bg-slate-100 dark:bg-slate-800 hover:bg-slate-200 dark:hover:bg-slate-700 transition text-slate-600 dark:text-slate-300" title="Vorlesen">
-                                        <i class="fa-solid fa-volume-high"></i>
-                                    </button>
-                                </div>
-                                <div class="text-center px-4">
-                                    <p id="card-front-text" class="text-2xl sm:text-4xl font-extrabold tracking-tight">Vorderseite</p>
-                                </div>
-                                <p class="text-center text-xs text-slate-400 font-medium"><i class="fa-solid fa-rotate mr-1"></i> Zum Umdrehen anklicken</p>
-                            </div>
-                            <!-- Rückseite -->
-                            <div class="flip-card-back bg-slate-900 dark:bg-slate-800 text-white border-2 border-accent app-rounded shadow-lg p-6 flex flex-col justify-between">
-                                <div class="flex items-center justify-between">
-                                    <span id="card-back-lang" class="px-2.5 py-1 app-rounded bg-white/15 text-white text-xs font-bold uppercase tracking-wider">Deutsch</span>
-                                    <button type="button" onclick="event.stopPropagation(); speakText('back')" class="p-2.5 app-rounded bg-white/15 hover:bg-white/25 transition" title="Vorlesen">
-                                        <i class="fa-solid fa-volume-high"></i>
-                                    </button>
-                                </div>
-                                <div class="text-center px-4">
-                                    <p id="card-back-text" class="text-2xl sm:text-4xl font-extrabold tracking-tight">Rückseite</p>
-                                    <p id="card-hint-text" class="text-sm text-slate-300 mt-3 italic"></p>
-                                </div>
-                                <p class="text-center text-xs text-slate-300 font-medium"><i class="fa-solid fa-check-circle mr-1"></i> Gewusst? Unten bewerten für +10 XP</p>
-                            </div>
-                        </div>
-                    </div>
+  <!-- Live Toast Container -->
+  <div class="toast-region" id="toast-region" aria-live="polite" aria-atomic="true"></div>
 
-                    <!-- Steuerung unter der Karte -->
-                    <div class="flex items-center justify-between gap-2 pt-2">
-                        <button onclick="prevCard()" class="px-4 py-2.5 app-rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-sm transition">
-                            <i class="fa-solid fa-arrow-left mr-1"></i> Zurück
-                        </button>
-                        <button onclick="markCardKnown()" class="btn-accent px-5 py-2.5 app-rounded font-semibold text-sm flex items-center gap-2">
-                            <i class="fa-solid fa-check"></i> Gewusst (+10 XP)
-                        </button>
-                        <button onclick="nextCard()" class="px-4 py-2.5 app-rounded bg-white dark:bg-slate-900 border border-slate-200 dark:border-slate-800 hover:bg-slate-100 dark:hover:bg-slate-800 font-semibold text-sm transition">
-                            Weiter <i class="fa-solid fa-arrow-right ml-1"></i>
-                        </button>
-                    </div>
-                </div>
-
-                <!-- Alle Sets Übersicht -->
-                <div class="space-y-3 pt-4">
-                    <h3 class="font-bold text-lg">Alle Lernkarten-Sets</h3>
-                    <div id="sets-overview-grid" class="grid grid-cols-1 sm:grid-cols-2 lg:grid-cols-3 gap-4">
-                        <!-- Dynamisch befüllt -->
-                    </div>
-                </div>
-            </section>
+  <!-- ES Module Entry Point (no bundler required) -->
+  <script type="module" src="js/app.js"></script>
+</body>
+</html>
